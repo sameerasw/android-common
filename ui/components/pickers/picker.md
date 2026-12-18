@@ -1,19 +1,35 @@
-# Segmented Picker Pattern
+# Segmented Picker
 
-A premium, interactive selection component based on **Material 3 Expressive** design, used for toggling between a small set of options (e.g., Haptic intensities, Language modes, or Theme styles).
+Connected button group for choosing between a small set of options (haptic type, language mode, theme style).
 
-<img width="608" height="298" alt="CleanShot-scrcpy-Sameera Pixel 7-20260507-4  15 41@2x" src="https://github.com/user-attachments/assets/c93cd1fb-b8b2-4596-b752-82d083b0d2c3" />
+Source: `ui/core/pickers/SegmentedPicker.kt`
 
+## Signature
 
-## 1. Core Component (`SegmentedPicker`)
+```kotlin
+@Composable
+fun <T> SegmentedPicker(
+    items: List<T>,
+    selectedItem: T,
+    onItemSelected: (T) -> Unit,
+    labelProvider: (T) -> String,
+    iconProvider: (@Composable (T) -> Unit)? = null,
+    textStyleProvider: ((T) -> TextStyle)? = null,
+    modifier: Modifier = Modifier,
+    cornerShape: CornerSize = MaterialTheme.shapes.extraSmall.bottomEnd,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceBright,
+    contentPadding: PaddingValues = PaddingValues(10.dp),
+    title: Any? = null,
+    description: Any? = null,
+)
+```
 
-The `SegmentedPicker` uses a connected button group aesthetic where multiple `ToggleButton` components are joined together to form a single cohesive "pill".
+- Generic over any `T` (enums, strings, data classes).
+- `title` / `description` (string resource id or `String`) are used for the long-press menu: translation entries when [translation mode](../menus/translations.md) is on, and [copy link](../menus/copy-link.md) when the modifier carries a link key.
 
-### Connected Shapes
-We utilize `ButtonGroupDefaults` to automatically calculate the correct corner radii for each segment:
-- **Leading**: Rounded on the left.
-- **Middle**: Rectangular (no roundness on inner edges).
-- **Trailing**: Rounded on the right.
+## Layout
+
+Segments are `ToggleButton`s in a `Row` with `ButtonGroupDefaults.ConnectedSpaceBetween`, on a `containerColor` surface:
 
 ```kotlin
 shapes = when (index) {
@@ -23,53 +39,46 @@ shapes = when (index) {
 }
 ```
 
-### Layout Strategy
-Segments are placed inside a `Row` with `ButtonGroupDefaults.ConnectedSpaceBetween` to ensure they are visually fused.
+## Haptics
+
+Selection triggers `HapticUtil.performUIHaptic(view)`; the long-press menu uses `HapticUtil.performHeavyHaptic(view)`.
+
+## Related
+
+- [`MultiSegmentedPicker`](multi-segmented-picker.md): multi-select variant.
+- `ConfigPickerItem` (`core/cards/`): list item that shows the current value and reveals the picker, see below.
+
+### `ConfigPickerItem`
 
 ```kotlin
-Row(
-    modifier = modifier
-        .background(MaterialTheme.colorScheme.surfaceBright, RoundedCornerShape(12.dp))
-        .padding(10.dp),
-    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-) {
-    // ToggleButtons...
-}
-```
-
-## 2. Generic Implementation (`<T>`)
-
-The picker is designed to be data-agnostic using generics and provider lambdas. This allows it to handle Enums, Strings, or custom Data Classes seamlessly.
-
-```kotlin
-fun <T> SegmentedPicker(
-    items: List<T>,
-    selectedItem: T,
-    onItemSelected: (T) -> Unit,
-    labelProvider: (T) -> String,
-    iconProvider: (@Composable (T) -> Unit)? = null
+@Composable
+fun ConfigPickerItem(
+    title: String,
+    selectedValue: String,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    iconRes: Int? = null,
+    isEnabled: Boolean = true,
+    onDisabledClick: (() -> Unit)? = null,
+    options: List<Any> = emptyList(),
+    infoText: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
 )
 ```
 
-## 3. High-Level Wrapper (`ConfigPickerItem`)
+A card row with title, description and the current `selectedValue`; `content` holds the picker. `options` are used for translation menu entries. Long-press shows copy link / translation entries; `onDisabledClick` fires when `isEnabled = false`.
 
-In settings screens, the picker is often wrapped in a `ConfigPickerItem` list item. This provides:
-- **Title & Description**: Context for the setting.
-- **Current Selection Status**: A visual chip showing the active choice.
-- **Interaction**: Tapping the item can expand a menu, show a bottom sheet, or reveal the segmented picker inline.
+## Other pickers in `core/pickers/`
 
-## 4. Haptic Feedback
+Feature-specific wrappers built on these primitives: `HapticFeedbackPicker`, `LanguagePicker`, `NetworkTypePicker`, `ScreenOffMethodPicker`, `PrivilegedModePicker`, `RestoreModePicker`, `CrashReportingPicker`, `AlbumArtModePicker`. Visual pickers: `ColorSwatchPicker`, `AppColorPicker`, `AppIconPicker`, `IconGridPicker`.
 
-To ensure a "physical" feel, every selection change triggers a UI haptic pulse.
+## Example
 
 ```kotlin
-onCheckedChange = {
-    HapticUtil.performUIHaptic(view)
-    onItemSelected(item)
-}
+SegmentedPicker(
+    items = HapticFeedbackType.entries,
+    selectedItem = selected,
+    onItemSelected = { viewModel.setHaptic(it) },
+    labelProvider = { stringResource(it.labelRes) },
+)
 ```
-
-## 5. Usage Examples
-- **[Haptic Feedback](../../logic/utils/haptics.md)**: Selecting between "Subtle", "Click", and "Double".
-- **Language Picker**: Toggling between system default and custom locales.
-- **Refresh Rate**: Choosing between "Fixed" and "Range" modes.

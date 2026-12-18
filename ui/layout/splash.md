@@ -20,7 +20,7 @@ The splash screen is configured using a specialized theme that inherits from `Th
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_icon</item>
         
         <!-- Duration the splash screen stays on screen -->
-        <item name="windowSplashScreenAnimationDuration">1000</item>
+        <item name="windowSplashScreenAnimationDuration">3000</item>
         
         <!-- The theme to switch to after the splash screen is dismissed -->
         <item name="postSplashScreenTheme">@style/Theme.App.Main</item>
@@ -119,3 +119,13 @@ rotate.start()
 
 ### Branding Consistency
 Ensure the `windowSplashScreenBackground` matches the `app_window_background` used in your main theme to prevent "color jumping" when the splash screen transitions to the app content.
+
+## 5. Essentials Reference
+
+`MainActivity` extends the pattern above:
+
+- **Theme**: `Theme.Essentials.Splash` (`res/values/splash.xml`) with `windowSplashScreenAnimationDuration` of 3000 and `postSplashScreenTheme` → `Theme.Essentials`. `res/values-v31/splash.xml` uses `avd_splash_logo_light` and `android:windowSplashScreenBrandingImage` (`@drawable/ic_branding_avatar`).
+- **Keep condition**: `setKeepOnScreenCondition { !isAppReady || elapsed < splashMinMs }`. `splashMinMs` is `SPLASH_LOGO_MIN_MS` (1450 ms) only on a cold start (`savedInstanceState == null`) on Android 12+, otherwise 0. `isAppReady` flips `true` after a `100 ms` `LaunchedEffect` in `setContent`.
+- **Exit animation**: `SPLASH_EXIT_MS` (700 ms) fade with a `PathInterpolator(0.4, 0, 0.2, 1)`. If the icon view is available (Android 12+), the exit is handed to `SplashLogoHandoff` instead of a plain fade; otherwise, if `iconView` is present, it scales up to `1.25f` during the fade.
+- **`SplashLogoHandoff`** (`ui/components`): morphs the splash icon into the real logo on screen. The target is the onboarding logo when `welcomeBounds` is set (first run / what's new), otherwise the floating toolbar logo (`targetBounds`). The destination logo is hidden (`welcomeLogoAlpha` / `toolbarLogoAlpha`) until the handoff ends. Compose reports bounds via `onLogoPlaced`. If bounds are empty or `iconView` is missing (OEM skins), `animate()` returns `false` and the plain fade runs.
+- **Edge-to-edge**: `enableEdgeToEdge()` is re-applied in both end callbacks, see [Edge-to-Edge](edge-to-edge.md).

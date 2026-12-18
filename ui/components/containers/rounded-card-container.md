@@ -1,15 +1,10 @@
 # Rounded Card Container
 
-A specialized container designed to group related list items or components into a visually distinct, rounded section. This is the foundation for all settings and feature groups in the application.
+Groups related list items into one rounded section. Foundation for every settings and feature group.
 
-## Features
+Source: `ui/core/containers/RoundedCardContainer.kt`
 
-- **Implicit Clipping**: Automatically clips children to its rounded corners.
-- **Customizable Spacing**: Uses `Arrangement.spacedBy` for consistent internal padding between items.
-- **Surface Integration**: Typically used with a background color (like `surfaceContainer`) to create a "card group" effect.
-- **Uniform Radius**: Defaults to a 24.dp radius, aligning with Material 3 expressive design.
-
-## Implementation
+## Signature
 
 ```kotlin
 @Composable
@@ -17,22 +12,25 @@ fun RoundedCardContainer(
     modifier: Modifier = Modifier,
     spacing: Dp = 2.dp,
     cornerRadius: Dp = 24.dp,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceBright,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(cornerRadius))
-            .background(containerColor),
-        verticalArrangement = Arrangement.spacedBy(spacing),
-        content = content
-    )
-}
+    containerColor: Color = Color.Transparent,
+    content: @Composable ColumnScope.() -> Unit,
+)
 ```
 
-## Usage
+## Behaviour
 
-The `RoundedCardContainer` is most effective when used to wrap multiple [List Items](../cards/list-items.md).
+- Clips children to `cornerRadius` and lays them out in a `Column` with `Arrangement.spacedBy(spacing)`.
+- `containerColor` defaults to `Transparent`: the items inside provide their own `surfaceBright` background, and the 2.dp gaps show the screen background.
+- **One UI design** (`LocalUiDesign == UiDesign.ONE_UI`) with `spacing <= 2.dp`: the container itself is drawn with `surfaceBright` (unless a color is passed) and a 1.dp inset divider is drawn between visible children instead of gaps. Larger spacing keeps the standard layout.
+- Zero-height children are skipped when placing dividers.
+
+## Related containers
+
+- `RoundedCardLazyContainer` (`core/containers/`): specialized `LazyColumn` wrapper for `ResolvedAppInfo` link-action lists (`AppPickerItem` + `scrollMotionBlur`).
+- [`FilledSidesCarousel`](filled-sides-carousel.md) (`core/containers/`): full-width paged carousel with swipe haptics.
+- [`CategoryExpandableSection`](category-expandable-section.md) (`ui/components/`): expandable section header + `RoundedCardContainer` body.
+
+## Usage
 
 ```kotlin
 RoundedCardContainer {
@@ -42,16 +40,15 @@ RoundedCardContainer {
 }
 ```
 
-### Layout Tip
-When using this inside a `Column`, it's common to add a label above the container:
+Label above a container:
 
 ```kotlin
 Text(
-    text = "App Settings",
+    text = stringResource(R.string.title_app_settings),
     style = MaterialTheme.typography.titleMedium,
-    modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp)
+    modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp),
 )
-RoundedCardContainer {
-    // Items
-}
+RoundedCardContainer { /* items */ }
 ```
+
+See [List Items](../cards/list-items.md).

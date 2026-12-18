@@ -79,3 +79,14 @@ pagerState.scrollToPage(targetPage)
 - **Haptic Feedback**: Always add a light tick (`HapticUtil.performLightTick`) when the `currentPage` changes to give tactile confirmation of the swipe.
 - **Preloading**: `HorizontalPager` preloads adjacent pages by default; ensure your screens are lightweight or use `LaunchedEffect` for heavy data loading.
 - **Edge-to-Edge**: Ensure the pager fills the entire screen and uses `windowInsetsPadding` only where necessary to maintain a seamless swipe experience.
+
+## 6. Essentials Reference
+
+Essentials combines two navigation layers:
+
+- **Tabs (this pattern)**: `MainActivity` hosts the home tabs (`DIYTabs.toolbarTabs(...)`) in a `HorizontalPager`, with `userScrollEnabled = isSwipeTabsEnabled && !isSearchActive && isAtHome` and `Modifier.scrollMotionBlur(pagerState, enabled = isMotionBlurEnabled)`. The tab set is user configurable, so when it changes the pager restores the previously shown tab by identity (`requestScrollToPage`) rather than index.
+- **Distant tab jumps**: `jumpToTab` animates normally for adjacent tabs (`animateScrollToPage`). For jumps of more than one page it snaps (`scrollToPage`) and plays a spring-based `tabSwitchProgress` transition with a direction, avoiding a long scroll through intermediate pages.
+- **Haptics & predictive back**: When `isSwipeTabsEnabled` is true, `HapticUtil.performHeavyHaptic` fires on `currentPage` change and `HapticUtil.performSliderHaptic` fires across 10 offset buckets while swiping. A `PredictiveBackHandler` (`isAtHome && pagerState.currentPage != initialPage`) jumps back to `initialPage`.
+- **Default tab**: `initialPage` is the index of the user's `defaultTab`, falling back to 0.
+- **Detail screens**: pushed onto a Navigation 3 back stack, not the pager. See [Navigation](navigation.md).
+- **Page content padding**: each page receives `top = status bar`, `bottom = 150.dp` (toolbar reserve), `start/end = 16.dp`.

@@ -63,5 +63,9 @@ val openAppIntent = ActionBuilders.LaunchAction.Builder()
 - **Responsive Layouts**: Use `setResponsiveContentInsetEnabled(true)` to automatically adjust padding based on the device's chin or bezel.
 - **Preview Support**: Implement `@Preview` with `TilePreviewData` to iterate quickly in the IDE.
 
+## 6. Data Source & Variants
+- Tile data (e.g. calendar events) is synced from the phone and cached in `SharedPreferences` (`schedule_prefs`); the tile reads the cache in a `companion object` helper, filtering past/untitled entries, de-duplicating and capping the list.
+- The app ships `MainTileService` (schedule) and `PhoneBatteryTileService`. Both are declared in the manifest with the `BIND_TILE_PROVIDER` permission.
+
 ## See Also
 - **[WearOS Communication Logic](../logic/utils/wearos.md)**: Details on how tiles fetch data from the phone.

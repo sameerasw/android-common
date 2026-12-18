@@ -4,67 +4,54 @@ A robust search implementation that indexes the entire application's features an
 
 ## 1. Data Model
 
-The `SearchableItem` represents a single result. It contains the metadata needed to display the result and the navigation keys needed to deep-link to it.
+`SearchableItem` is a single result: display metadata plus the keys needed to navigate to it.
 
 ```kotlin
 data class SearchableItem(
     val title: String,
     val description: String,
     val category: String,
-    val icon: Int?,
-    val featureKey: String, // The main feature/activity ID
-    val parentFeature: String? = null,
-    val targetSettingHighlightKey: String? = null, // The specific setting to scroll to
+    @DrawableRes val icon: Int? = null,
+    val featureKey: String,                    // Feature id (or AppSettingsRegistry.FEATURE_KEY)
     val keywords: List<String> = emptyList(),
-    val isBeta: Boolean = false
+    val parentFeature: String? = null,
+    val targetSettingHighlightKey: String? = null, // Row to scroll to and highlight
+    val titleRes: Int? = null,
+    val descriptionRes: Int? = null,
+    val isBeta: Boolean = false,
+    val isLegacy: Boolean = false,
+    val isUnsupported: Boolean = false,
 )
 ```
 
 ## 2. The Search Registry
 
-Instead of crawling the UI, the search system uses a registry-based approach. It iterates through a global list of features and their defined sub-settings.
+Search never crawls the UI. `SearchRegistry` indexes in-memory registries:
 
-### Indexing Logic
+1. **Features** from `FeatureRegistry.getFilteredFeatures(context, includeUnsupported, includeLegacy)`. Visibility honours device support, legacy flag and the parent feature chain. The feature itself is indexed, then each `feature.searchableSettings` entry (`SearchSetting` with `title`, `description`, `targetSettingHighlightKey`, optional `category` and `keywordRes` string-array).
+2. **App settings** from `AppSettingsRegistry.ALL` (`AppSetting(key, title, iconRes, description?)`), indexed under `featureKey = AppSettingsRegistry.FEATURE_KEY`. Conditional rows (e.g. seasonal effects) are skipped when unavailable.
+3. **Dynamic items** such as status bar icons from `StatusBarIconRegistry`, using the icon id as the highlight key.
 
 ```kotlin
 object SearchRegistry {
-    fun search(context: Context, query: String): List<SearchableItem> {
+    fun search(context: Context, query: String, includeUnsupportedFeatures: Boolean = false, includeLegacyFeatures: Boolean = true): List<SearchableItem> {
         val q = query.trim().lowercase()
         if (q.isEmpty()) return emptyList()
-
         val allItems = mutableListOf<SearchableItem>()
-
-        FeatureRegistry.ALL_FEATURES.forEach { feature ->
-            // 1. Index the feature itself
-            allItems.add(SearchableItem(
-                title = context.getString(feature.title),
-                description = context.getString(feature.description),
-                featureKey = feature.id,
-                // ...
-            ))
-
-            // 2. Index sub-settings defined within the feature
-            feature.searchableSettings.forEach { setting ->
-                allItems.add(SearchableItem(
-                    title = context.getString(setting.title),
-                    description = context.getString(setting.description),
-                    featureKey = feature.id,
-                    targetSettingHighlightKey = setting.targetSettingHighlightKey,
-                    keywords = setting.getKeywords(context),
-                    // ...
-                ))
-            }
-        }
-
-        // 3. Filter and Rank
-        return allItems.filter { item ->
-            item.title.lowercase().contains(q) ||
-            item.description.lowercase().contains(q) ||
-            item.keywords.any { it.lowercase().contains(q) }
-        }.sortedByDescending { it.title.lowercase().startsWith(q) }
+        // index features + searchableSettings, AppSettingsRegistry.ALL, dynamic registries
+        return allItems
+            .filter { it.title.lowercase().contains(q) ||
+                it.description.lowercase().contains(q) ||
+                it.category.lowercase().contains(q) ||
+                it.keywords.any { k -> k.lowercase().contains(q) } }
+            .sortedByDescending { it.title.lowercase().startsWith(q) }
     }
 }
 ```
+
+A convenience overload without flags reads them from `SettingsRepository` (`isEnableUnsupportedFeatures()`, `isShowLegacyFeatures()`). Unsupported items are included only when the user opts in, and carry `isUnsupported = true` so the UI can badge them.
+
+Quick settings tiles have a separate matcher, `QSTileRegistry.searchTiles(context, query, includeUnsupported, isUseUsageStats)`, matching title, category and description. See [Quick Settings Tiles](../services/qs-tiles.md).
 
 ## 3. ViewModel Integration
 
@@ -83,7 +70,6 @@ class MainViewModel : ViewModel() {
             return
         }
 
-        // Trigger search (can be debounced for performance)
         isSearching.value = true
         searchResults.value = SearchRegistry.search(context, query)
         isSearching.value = false
@@ -99,7 +85,7 @@ When a search result is clicked, the app navigates to the target feature activit
 ```kotlin
 onClick = { result ->
     val intent = Intent(context, FeatureSettingsActivity::class.java).apply {
-        putExtra("feature_id", result.featureKey)
+        putExtra("feature", result.featureKey)
         putExtra("highlight_setting", result.targetSettingHighlightKey)
     }
     context.startActivity(intent)
@@ -117,3 +103,7 @@ Inside the destination Activity/Composable:
 - **Performance**: Instant filtering of hundreds of items since they are already in memory.
 - **Discoverability**: Users can find nested settings like "Edge Lighting Colors" directly from the main screen.
 - **Keywords**: Supports synonyms (e.g., searching "hide" finds "Status Bar Icon Visibility").
+
+## 6. Related
+
+Shareable links to features and settings use the same keys; see [Copy Link (Deep Links)](../../ui/components/menus/copy-link.md).

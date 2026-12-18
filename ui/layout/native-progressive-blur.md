@@ -149,3 +149,30 @@ fun isPowerSaveMode(context: Context): Boolean {
 - [ ] Replace custom AGSL shaders with the native `Modifier.blur { ... }` block where progressive falloffs or gradient masks are needed.
 - [ ] Ensure `radius` is set to `0.dp` or modifier is conditionally bypassed when power-saving mode is enabled.
 - [ ] Always check minimum SDK (`Build.VERSION.SDK_INT >= Build.VERSION_CODES.S`) for hardware blur support.
+
+---
+
+## 6. Essentials Reference (`ProgressiveBlurModifier.kt`)
+
+Essentials wraps the native API in two `Modifier.progressiveBlur` overloads sharing `BlurDirection { TOP, BOTTOM }`:
+
+| Overload | Parameters | Use |
+| :--- | :--- | :--- |
+| **Edge-height** | `blurRadius: Float` (px), `height: Float` (px), `direction`, `showGradientOverlay = true`, `edgeTreatment` | Blur confined to the status bar / toolbar zone. Radius ramps to 0 at `height / size.height`. A `height <= 0` (no status bar in split/floating windows) applies nothing. |
+| **Full-extent** | `maxRadius: Dp = 24.dp`, `direction`, `showGradientOverlay = false`, `edgeTreatment` | Radius gradient across the whole element. |
+
+Behavior:
+- `blurRadius <= 0` or battery saver (`DeviceUtils.isPowerSaveMode`) skips the blur.
+- `showGradientOverlay` draws a `surfaceContainer` (65% alpha) gradient on the blurred edge for legibility.
+- Visibility is centralized in `MainViewModel.isBlurEnabled` = user setting && !`isBlurProblematicDevice()` && !power save. Pass `0f` as radius when disabled.
+- The root `NavDisplay` applies a `BOTTOM` blur sized to the toolbar zone (radius 40), and the content behind the status bar uses a `TOP` blur.
+
+```kotlin
+Modifier.progressiveBlur(
+    blurRadius = if (isBlurEnabled) 40f else 0f,
+    height = bottomBlurHeightPx,
+    direction = BlurDirection.BOTTOM,
+)
+```
+
+The same modifier is paired with `UnderlayBlur` for back-gesture transitions, see [Navigation](navigation.md#transitions-and-predictive-back). For velocity-driven directional blur during scrolling or paging, Essentials also provides `Modifier.scrollMotionBlur` (`ScrollMotionBlurModifier.kt`, AGSL on API 33+, scaled by `motion_blur_scale`).

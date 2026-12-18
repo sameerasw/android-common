@@ -4,6 +4,9 @@ This guide covers the implementation of a high-performance progressive blur effe
 
 <img width="1672" height="432" alt="CleanShot-scrcpy-Sameera Pixel 7-20260507-4  23 35@2x" src="https://github.com/user-attachments/assets/d889c592-31aa-4cca-99c8-b22986063490" />
 
+> [!WARNING]
+> **Legacy approach.** Essentials no longer uses a custom AGSL blur shader; `Modifier.progressiveBlur` is now built on the native `Modifier.blur { }` API. Use [Native Progressive Blur](native-progressive-blur.md) for new code. This page remains as a reference for pre-1.13 Compose or when the shader path is required.
+
 ## 1. AGSL Shader (Progressive Blur)
 
 The progressive blur uses a custom jittered-sampling algorithm to create a smooth transition from clear to blurred.
@@ -117,6 +120,9 @@ fun Modifier.progressiveBlur(
 ## 3. Device & Battery Optimizations
 
 ### Samsung Exception
+> [!NOTE]
+> In Essentials `DeviceUtils.isBlurProblematicDevice()` currently returns `false` (the Samsung check is commented out). Keep the hook so the exception can be re-enabled.
+
 Some Samsung devices on Android 15 (One UI 7) or below have a broken native blur implementation that causes a gray screen overlay. Blur should be disabled for these devices.
 
 ```kotlin

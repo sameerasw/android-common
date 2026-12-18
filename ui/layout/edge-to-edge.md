@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
 > [!IMPORTANT]
 > **Android 15+ (SDK 35) Deprecations**:
 > - Do **not** use `WindowCompat.setDecorFitsSystemWindows(window, false)` — use `enableEdgeToEdge()` instead.
-> - Do **not** set `android:statusBarColor` or `android:navigationBarColor` in `themes.xml` (deprecated in Android 15). Keep them managed automatically by `enableEdgeToEdge()`.
+> - Do **not** set `android:navigationBarColor` in `themes.xml` and avoid `android:statusBarColor` for new themes (deprecated in Android 15). Keep them managed by `enableEdgeToEdge()`. Essentials still keeps a transparent `android:statusBarColor` in `Theme.Essentials` as a legacy fallback.
 > - Do **not** restrict `android:screenOrientation="portrait"` on activities unless strictly required (Android 16 ignores orientation restrictions on large screen / foldable devices).
 
 ### 2. Update Manifest
@@ -127,9 +127,20 @@ Dialog(
 ## Checklist
 - [ ] `enableEdgeToEdge()` called in Activity before `super.onCreate` / `setContent`.
 - [ ] No deprecated `WindowCompat.setDecorFitsSystemWindows()` used.
-- [ ] No `android:statusBarColor` or `android:navigationBarColor` defined in `themes.xml`.
+- [ ] No `android:navigationBarColor` (and no opaque `android:statusBarColor`) defined in `themes.xml`.
 - [ ] `adjustResize` set in Manifest for IME resizing.
 - [ ] Lists use `contentPadding` for insets.
 - [ ] TextFields handle `imePadding`.
 - [ ] Bottom bars have `isNavigationBarContrastEnforced = false` if applicable.
 - [ ] No unnecessary `android:screenOrientation="portrait"` locks for Android 16 large-screen support.
+
+## Essentials Reference
+
+How `MainActivity` and the secondary activities apply the above in practice:
+
+- **Order in `MainActivity.onCreate`**: `installSplashScreen()` → `WindowCompat.setDecorFitsSystemWindows(window, false)` → `super.onCreate()` → `enableEdgeToEdge()` → `window.isNavigationBarContrastEnforced = false` (API 29+). Standalone activities (e.g. `ShortcutHandlerActivity`, `AppFreezingActivity`) call `enableEdgeToEdge()` themselves, optionally with a `SystemBarStyle`.
+- **Re-apply after the splash**: `enableEdgeToEdge()` is called again when the splash view is removed (see [Splash](splash.md)) because the splash cleanup can reset the system bar styling.
+- **Manifest**: `MainActivity` uses `android:windowSoftInputMode="adjustResize"`; no `screenOrientation` locks.
+- **Content padding, not container padding**: tab pages receive a `PaddingValues` with `top = statusBars` height and a large `bottom` reserve (≈150.dp) for the floating toolbar, so lists scroll behind both the status bar and the toolbar.
+- **Blurred system bar areas**: the status bar and toolbar zones are covered by [Progressive Blur](native-progressive-blur.md) sized from `WindowInsets.statusBars` rather than a solid scrim.
+- **Translucent activities**: overlay-style activities use `Theme.Essentials.Translucent` (transparent window background, no animation) or `Theme.Essentials.WallpaperTranslucent` (`windowShowWallpaper`) and still draw edge-to-edge.

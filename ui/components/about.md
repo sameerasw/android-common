@@ -9,10 +9,12 @@ A centralized component that displays the app version, a description, and the de
 <img width="596" height="740" alt="CleanShot-scrcpy-Sameera Pixel 7-20260507-4  18 28@2x" src="https://github.com/user-attachments/assets/81e4afeb-bb6c-48f4-8cfb-8f91df5a8946" />
 
 ### Key Features
+- **Signature**: `AboutSection(modifier, appName = "Essentials", developerName, description, onAvatarLongClick, onAvatarLongClickWithPosition)` (`ui/components/dialogs/AboutSection.kt`).
 - **Version Detection**: Automatically fetches `versionName` from the package manager.
-- **Developer Avatar**: Uses a `clip(RoundedCornerShape(16.dp))` image.
-- **Social Links**: Provides buttons for Website, GitHub, Email, Telegram, and Support (Buy Me a Coffee).
-- **Other Apps**: Displays a secondary section with links to other projects by the developer.
+- **Developer Avatar**: Uses a `MaterialShapes` / `combinedClickable` image with long-press callback for Developer Mode.
+- **Social & Licenses**: Provides buttons for Website, GitHub, Email, Telegram, Support, and an integrated `LicensesBottomSheet` trigger.
+- **Other Apps**: Displays links to other projects (`AirSyncLink`, `OvercastLink`, `InlineInstall`).
+- **Related (`ui/components/dialogs/`)**: `ContributorsCarousel` (fetches and displays repository contributors in a `HorizontalMultiBrowseCarousel`) and `RepoDetailsRow`.
 
 ### Developer Mode Trigger
 The avatar is wrapped in a `combinedClickable` modifier, which triggers a callback on long-press. This is the primary entry point for enabling hidden developer settings.

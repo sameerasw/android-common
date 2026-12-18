@@ -1,74 +1,65 @@
 # Bottom Sheet Design System
 
-Standardized design and layout for all Modal Bottom Sheets in the application. We use Material 3 `ModalBottomSheet` with consistent container colors, rounded corners, and padding.
+All modal sheets use `EssentialsBottomSheet`, a wrapper around Material 3 `ModalBottomSheet` that adds the top fade/progressive blur under the drag handle, insets and IME handling.
 
-## 1. Base Structure
+Source: `ui/core/sheets/EssentialsBottomSheet.kt`
 
-Every bottom sheet follows a standard structure to ensure a premium feel:
-- **Container Color**: `surfaceContainerHigh` or `surfaceContainer`.
-- **Top Padding**: Managed by the sheet's drag handle (default M3).
-- **Horizontal Padding**: 16.dp for content.
-- **Scroll Behavior**: Usually wrapped in a `LazyColumn` for content that might exceed screen height.
-
-### Basic Template
+## Signature
 
 ```kotlin
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StandardBottomSheet(
-    onDismissRequest: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState()
+fun EssentialsBottomSheet(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    scrimColor: Color = BottomSheetDefaults.ScrimColor,
+    dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
+    edgeToEdge: Boolean = false,
+    scrollState: ScrollState? = null,
+    insetContent: Boolean = true,
+    maxContentHeight: Dp = Dp.Unspecified,
+    content: @Composable ColumnScope.() -> Unit,
+)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        // Optional: windowInsets = BottomSheetDefaults.windowInsets
+object EssentialsBottomSheetDefaults {
+    val TopInset: Dp = 48.dp
+    @Composable fun contentPadding(start: Dp = 0.dp, end: Dp = 0.dp, top: Dp = 0.dp, bottom: Dp = 0.dp): PaddingValues
+}
+```
+
+## Behaviour
+
+- The drag handle is overlaid; with `insetContent = true` content starts below it (`TopInset`) and, unless `edgeToEdge`, a navigation-bar spacer is added at the bottom.
+- `scrollState` makes the content column vertically scrollable; use `maxContentHeight` to cap the height.
+- Content fades/blurs under the drag handle. The sheet is already status-bar and IME padded.
+- When content is a lazy list, set `insetContent = false` and use `EssentialsBottomSheetDefaults.contentPadding(...)` as the list's `contentPadding`.
+
+## Template
+
+```kotlin
+EssentialsBottomSheet(onDismissRequest = onDismiss, scrollState = rememberScrollState()) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 32.dp), // Extra bottom padding for navigation bar
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(
-                text = "Sheet Title",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-            
-            // Content goes here
-            RoundedCardContainer {
-                // Settings or Info
-            }
+        Text(
+            text = stringResource(R.string.title_sheet),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+        )
+        RoundedCardContainer {
+            // items
         }
     }
 }
 ```
 
-## 2. Shared Components inside Sheets
+## Guidelines
 
-### Rounded Card Containers
-We frequently use `RoundedCardContainer` inside sheets to group items, often with a `surfaceBright` background to contrast against the sheet's `surfaceContainerHigh`.
-
-### Action Buttons
-Buttons at the bottom of sheets are typically centered or use `FlowRow` for multiple social/support links.
-
-```kotlin
-FlowRow(
-    modifier = Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.Center,
-    verticalArrangement = Arrangement.spacedBy(8.dp)
-) {
-    Button(onClick = { /* Primary */ }) { ... }
-    OutlinedButton(onClick = { /* Secondary */ }) { ... }
-}
-```
-
-## 3. Best Practices
-
-- **Haptics**: Trigger haptic feedback when the sheet is opened or when a significant action inside the sheet is performed.
-- **Edge-to-Edge**: Ensure `windowInsets` are handled if the sheet content needs to go behind the navigation bar.
-- **State Preservation**: Use `rememberSaveable` for any user input inside the sheet.
+- Container: `surfaceContainerHigh` (default) or `surfaceContainer`.
+- Horizontal padding 16.dp; do not add extra bottom padding for the navigation bar, the sheet handles it.
+- Group controls in a [`RoundedCardContainer`](../containers/rounded-card-container.md); items inside use `surfaceBright` against the sheet background.
+- Multiple actions: `FlowRow` with `Arrangement.Center` and 8.dp spacing.
+- Haptics on every button and significant action (`HapticUtil`).
+- Use `rememberSaveable` for user input inside the sheet.

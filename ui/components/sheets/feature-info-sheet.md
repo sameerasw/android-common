@@ -1,5 +1,7 @@
 # Feature Info Bottom Sheet
 
+Source: `ui/core/sheets/FeatureHelpBottomSheet.kt` — `FeatureHelpBottomSheet(onDismissRequest, feature: Feature, viewModel: MainViewModel)`. Features can supply custom help via `FeatureCustomHelp`; the sheet also offers bug report and reset entry points and flags unsupported devices.
+
 A contextual bottom sheet used to explain specific features, their purpose, and their required permissions.
 
 <img width="836" height="824" alt="CleanShot-scrcpy-Sameera Pixel 7-20260507-4  14 47@2x" src="https://github.com/user-attachments/assets/e6d6dd4c-5cd1-4602-a86b-c4efdb372ec3" />
@@ -19,14 +21,14 @@ Row(
         modifier = Modifier
             .size(40.dp)
             .background(
-                color = ColorUtil.getPastelColorFor(featureTitle),
+                color = ColorUtil.iconContainerColor(featureTitle),
                 shape = CircleShape
             ),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             painter = painterResource(feature.iconRes),
-            tint = ColorUtil.getVibrantColorFor(featureTitle)
+            tint = ColorUtil.iconTintColor(featureTitle)
         )
     }
 

@@ -12,8 +12,7 @@ The workhorse for settings screens. It supports a leading icon, title, optional 
 - **Toggle Mode**: Show/Hide the trailing switch with `showToggle`.
 - **Haptic Feedback**: Integrated `HapticUtil.performVirtualKeyHaptic` on interaction.
 - **Disabled State**: Supports `onDisabledClick` to explain why a feature is unavailable (e.g., missing root/permissions).
-- **Secondary Action**: Can open another activity/dialog when `onClick` is provided while still having a toggle.
-
+- **Secondary & Inline Actions**: Supports `onClick`, `onSettingsClick` (with `settingsIconRes`), `trailingContent`, `infoText` / `onInfoClick` / `infoWarning`, `dragHandle`, `leadingIcon`, and `LocalIconToggleStatus`.
 - **Long-press Menu**: Shows [Copy link](../menus/copy-link.md) for rows tagged with `Modifier.highlight(key, ...)` / `linkKey`, plus translation entries when [translation mode](../menus/translations.md) is on.
 
 ### Usage
@@ -34,14 +33,13 @@ A more prominent variant often used for main feature toggles. It features **Colo
 <img width="608" height="438" alt="CleanShot-scrcpy-Sameera Pixel 7-20260507-4  17 14@2x" src="https://github.com/user-attachments/assets/ee577a0b-e11b-4ff6-ad22-a4933a89303f" />
 
 ### Key Features
-- **Pastel Icons**: Automatically generates a soft background color and vibrant icon tint based on the title.
-- **Contextual Menu**: Long-press triggers a `SegmentedDropdownMenu` for actions like "Pin" or "Help".
+- **Icon Styling**: Automatically generates a soft container color (`ColorUtil.iconContainerColor(title)`) and vibrant icon tint (`ColorUtil.iconTintColor(title)`) based on `colorKey ?: title`, or renders a One UI squircle app icon (`oneUiAppIcon`).
+- **Contextual Menu**: Long-press triggers a `SegmentedDropdownMenu` for actions like "Pin", "Help", `additionalMenuItems`, `CopyLinkMenuItem`, and translation entries.
 - **Dynamic Blur**: When the long-press menu is open, other cards in the list can blur/fade for focus (via `LocalMenuStateManager`).
-- **Copy Link & Translate**: The same menu hosts `CopyLinkMenuItem` and translation items.
-- **Beta Badge**: Built-in indicator for experimental features.
+- **Badges & Status**: Built-in `isBeta`, `isUnsupported`, `isLegacy`, `hasBadge`, `isSelected`, and `whatsNewId` (`whatsNewFeature`) support.
 
-### Implementation: Pastel Icons
-The color logic ensures icons feel unique and premium without manual color assignment.
+### Implementation: Icon Container
+The color logic ensures icons feel unique and consistent without manual color assignment.
 
 ```kotlin
 // Inside FeatureCard's leadingContent
@@ -49,14 +47,14 @@ Box(
     modifier = Modifier
         .size(40.dp)
         .background(
-            color = ColorUtil.getPastelColorFor(title),
+            color = ColorUtil.iconContainerColor(colorKey ?: title),
             shape = CircleShape
         ),
     contentAlignment = Alignment.Center
 ) {
     Icon(
         painter = painterResource(id = iconRes),
-        tint = ColorUtil.getVibrantColorFor(title)
+        tint = ColorUtil.iconTintColor(colorKey ?: title)
     )
 }
 ```

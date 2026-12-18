@@ -11,6 +11,7 @@ The system uses an `OnboardingStep` enum to manage the state of the wizard. Tran
 ```kotlin
 enum class OnboardingStep {
     WELCOME,
+    ORIGIN_CHAT,
     ACKNOWLEDGEMENT,
     PREFERENCES,
     FEATURE_INTRODUCTION,
@@ -18,16 +19,27 @@ enum class OnboardingStep {
 }
 ```
 
+`WelcomeScreen` serves two flows, selected by `isWhatsNewFlow`:
+
+| Flow | Path | Finish |
+| :--- | :--- | :--- |
+| **First run** | WELCOME → ACKNOWLEDGEMENT → PREFERENCES → FEATURE_INTRODUCTION | `viewModel.setOnboardingCompleted(true, context)` |
+| **What's new** (after an update) | WELCOME → ORIGIN_CHAT → WHATS_NEW | `viewModel.completeWhatsNew()` |
+
 ### Steps Overview
-1.  **Welcome**: App branding and primary language selection.
-2.  **Acknowledgement**: Critical disclaimers regarding system modifications (Shizuku/Root) and crash reporting toggles.
-3.  **Preferences**: Theme and basic app configuration.
-4.  **Feature Introduction**: High-level overview using educational GIFs and [Help/Guides](../components/sheets/help-guide-sheet.md).
-5.  **Finalize**: Marks the onboarding as complete and transitions to the main app.
+1.  **Welcome**: App branding, animated logo (receives the [splash handoff](splash.md)) and primary language selection.
+2.  **Origin chat** (`OriginChatStep.kt`, what's-new flow only): chat-style animated slide about how the app originated.
+3.  **Acknowledgement**: Critical disclaimers regarding system modifications (Shizuku/Root) and crash reporting mode.
+4.  **Preferences**: Theme and basic app configuration.
+5.  **Feature Introduction**: High-level overview using educational media and [Help/Guides](../components/sheets/help-guide-sheet.md).
+6.  **What's new**: Toggle and custom content for the release's new items, see [What's New](whats-new.md).
 
-## 2. Release Notes Screen
+### Hosting
+`MainActivity` shows `WelcomeScreen` in an `AnimatedVisibility` (`fadeIn + slideInVertically`) when `!isOnboardingCompleted || isWhatsNewVisible`. The guided [Tour](tour-anchor.md) stays disabled while this is visible.
 
-A specialized screen shown only after an app update. It fetches and renders the latest [GitHub Release Notes](../../logic/services/updates.md).
+## 2. What's New Screen
+
+Shown after an update through the same `WelcomeScreen` (`isWhatsNewFlow = true`). The content comes from `WhatsNewRegistry`, see [What's New](whats-new.md).
 
 ### Logo Easter Egg
 Using `pointerInput` and `detectDragGestures`, users can manually spin the logo.
@@ -48,11 +60,9 @@ detectDragGestures(
 ## 3. State Persistence & Resets
 
 ### Completion Flag
-Once the user clicks "Let me in", the app saves a flag in the `SettingsRepository`.
+Once the user finishes, the flag is saved through `MainViewModel`, which persists it in `SettingsRepository`.
 ```kotlin
-fun onFinish() {
-    settingsRepository.putBoolean(KEY_ONBOARDING_COMPLETED, true)
-}
+viewModel.setOnboardingCompleted(true, context)
 ```
 
 ### Developer Reset

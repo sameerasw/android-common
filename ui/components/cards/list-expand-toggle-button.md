@@ -61,7 +61,8 @@ fun ListExpandToggleButton(
     title: Any = R.string.action_show_top_apps,
     description: Any? = R.string.action_show_all,
     expandedText: String? = null,
-    collapsedText: String? = null
+    collapsedText: String? = null,
+    iconRes: Int? = null,
 ) {
     val context = LocalContext.current
     val view = LocalView.current

@@ -243,3 +243,29 @@ class NfcRippleEffect(view: View) {
 2. **Coordinate Normalization**: Translate global window offsets (`coordinates.positionInWindow()`) to the local container coordinates (`pos - containerPos`) to ensure the wave center matches the user's touch or target element.
 3. **No Garbage Collection Pressure**: Instantiate `RuntimeShader` once (via `remember` or `init`), mutating only its uniforms on every frame tick.
 4. **Haptic Integration**: Accompany the liquid wave trigger with a heavy/custom haptic pulse (`HapticUtil.performHeavyHaptic(view)` or `HapticUtil.performCustomHaptic(...)`).
+
+---
+
+## 6. Essentials Reference (`LiquidRippleModifier.kt`)
+
+Essentials ships the effect as a reusable modifier plus a global trigger, instead of the per-container pattern above.
+
+```kotlin
+Modifier.liquidRipple(
+    trigger = AppRipple.trigger,
+    origin = AppRipple.origin,
+    enabled = viewModel.isRippleEnabled.value,
+    durationMillis = 2800,
+    amplitudeDp = 34f,
+    frequency = 12f,
+    decay = 4.5f,
+    speedDp = 1400f,
+)
+```
+
+- **Defaults**: `durationMillis = 3000`, `amplitudeDp = 32f`, `frequency = 12f`, `decay = 4.5f`, `speedDp = 1400f`. Dp values are multiplied by the screen density.
+- **Shader**: embedded as an AGSL string constant (`LIQUID_RIPPLE_AGSL`), not `res/raw`; the `RuntimeShader` is created once and applied through `graphicsLayer`.
+- **Trigger**: a `LaunchedEffect(trigger)` runs when `trigger > 0`. `AppRipple` is a process-wide object: call `AppRipple.fire(offsetInRoot)` to set `origin` and increment `trigger`. An `Offset.Zero` origin falls back to the center.
+- **API level**: the shader runs on Android 13+ (API 33); older versions get a no-op `Modifier`. `enabled = false` is also a no-op.
+- **Where applied**: the root `NavDisplay` in `MainActivity`, so the whole screen ripples. Fired from the toolbar FAB, app icon selection (with the tap position), the freeze screen FAB, and shake-for-help.
+- **Setting**: gated by a user preference (`MainViewModel.isRippleEnabled`).

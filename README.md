@@ -14,10 +14,16 @@ A centralized knowledge base of architectural patterns and reusable UI component
     - [Progressive Blur Implementation (AGSL)](ui/layout/progressive-blur.md)
     - [Native Progressive Blur (Compose 1.13+)](ui/layout/native-progressive-blur.md)
     - [Liquid Ripple AGSL Shader](ui/layout/liquid-ripple.md)
+    - [Navigation Architecture (Navigation 3 & Two-Pane)](ui/layout/navigation.md)
+    - [Guided Tour & Anchors](ui/layout/tour-anchor.md)
+    - [Pull Title Header](ui/layout/pull-title-header.md)
+    - [What's New System](ui/layout/whats-new.md)
   - **[Theming & AMOLED](ui/theme.md)**
   - **[components/](ui/components/)**: Reusable Material 3 components.
     - **[Containers](ui/components/containers/)**: Layout wrappers.
       - [Rounded Card Container](ui/components/containers/rounded-card-container.md)
+      - [Filled Sides Carousel](ui/components/containers/filled-sides-carousel.md)
+      - [Category Expandable Section](ui/components/containers/category-expandable-section.md)
     - **[Cards & Items](ui/components/cards/)**: List items and feature cards.
       - [List Item Variants](ui/components/cards/list-items.md)
       - [Expandable Section Toggle Button](ui/components/cards/list-expand-toggle-button.md)
@@ -34,6 +40,8 @@ A centralized knowledge base of architectural patterns and reusable UI component
     - **[Toolbars](ui/components/toolbar/)**: Variants of top and bottom bars.
       - [Floating Toolbar](ui/components/toolbar/floating-toolbar.md)
       - [Top App Bar](ui/components/toolbar/top-app-bar.md)
+    - **[Text](ui/components/text/)**: Text and rich content renderers.
+      - [Simple Markdown](ui/components/text/simple-markdown.md)
   - **[theme/](ui/theme/)**: Design system and theming guides.
 - **[logic/](logic/)**: Business logic and utility patterns.
   - **[search/](logic/search/)**: Implementation of global search.
@@ -52,6 +60,8 @@ A centralized knowledge base of architectural patterns and reusable UI component
     - [Shell Command Execution](logic/utils/shell-cmd.md)
     - [WearOS Communication Logic](logic/utils/wearos.md)
     - [Full Backup & Restore](logic/utils/backup-restore.md)
+    - [Settings Repository & Migrations](logic/utils/settings-repository.md)
+    - [Feature Registry & Deep Links](logic/utils/feature-registry.md)
     - [Cross-App Communication](logic/utils/cross-app-communication.md)
 - **[wearos/](wearos/)**: Specialized WearOS components.
   - [Glanceable Tiles](wearos/wearos-tile.md)
@@ -59,8 +69,10 @@ A centralized knowledge base of architectural patterns and reusable UI component
   - [Enhanced Time View](wearos/wearos-time.md)
 - **[permissions/](permissions/)**: Permission handling strategies.
   - [Shizuku Integration](permissions/shizuku.md)
+  - [Permission Registry & Handling](permissions/permission-registry.md)
 - **[accessibility/](accessibility/)**: System-level interaction patterns.
   - [Accessibility Overlays](accessibility/accessibility-overlays.md)
+  - [Accessibility Services](accessibility/accessibility-services.md)
 - **[data/](data/)**: Data persistence and migration patterns.
 
 ## Getting Started

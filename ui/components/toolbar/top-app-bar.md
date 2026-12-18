@@ -1,114 +1,71 @@
 # Reusable Top App Bar
 
-A flexible and feature-rich Top App Bar implementation that supports large flexible headers, profile menus, search, and update notifications.
+Top app bar used by every screen: large flexible header (or small bar), optional back/search/settings/help/update actions, GitHub profile menu and beta label.
 
-## Features
+Source: `ui/components/ReusableTopAppBar.kt`
 
-- **Flexible Sizing**: Automatically adjusts between `TopAppBar` and `LargeFlexibleTopAppBar` based on needs.
-- **Dynamic Title/Subtitle**: Supports both title and subtitle with beta label integration.
-- **Contextual Actions**: Built-in support for search, settings, help, and update badges.
-- **GitHub Integration**: Specialized profile icon slot for GitHub users with a built-in dropdown menu.
-- **Haptic Feedback**: Standardized haptics for all interactive icons.
-
-## Implementation
-
-### Composable Component
+## Signature
 
 ```kotlin
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ReusableTopAppBar(
-    title: Any, // Can be Int (Resource ID) or String
-    subtitle: Any? = null,
+    title: Any,                      // string resource id or String
     hasBack: Boolean = false,
-    onBackClick: (() -> Unit)? = null,
+    hasSearch: Boolean = true,
     hasSettings: Boolean = false,
+    onBackClick: (() -> Unit)? = null,
+    onSearchClick: (() -> Unit)? = null,
     onSettingsClick: (() -> Unit)? = null,
-    hasUpdateAvailable: Boolean = false,
     onUpdateClick: (() -> Unit)? = null,
+    onHelpClick: (() -> Unit)? = null,
+    onGitHubClick: (() -> Unit)? = null,
+    hasUpdateAvailable: Boolean = false,
+    hasGitHub: Boolean = false,
     gitHubUser: GitHubUser? = null,
-    onSignOutClick: (() -> Unit)? = null,
+    hasHelp: Boolean = false,
+    helpIconRes: Int = R.drawable.rounded_help_24,
+    helpContentDescription: Int = R.string.action_help_guide,
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    subtitle: Any? = null,           // string resource id or String
+    isBeta: Boolean = false,
+    backIconRes: Int = R.drawable.rounded_arrow_back_24,
     isSmall: Boolean = false,
-    actions: @Composable RowScope.() -> Unit = {}
-) {
-    // Title Content with Beta Label support
-    val titleContent: @Composable () -> Unit = {
-        Column {
-            Text(resolve(title), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) {
-                Text(
-                    resolve(subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-
-    // Actions including Profile, Update, and Settings
-    val actionsContent: @Composable RowScope.() -> Unit = {
-        actions()
-        
-        if (hasUpdateAvailable) {
-            IconButton(onClick = onUpdateClick ?: {}) {
-                Box {
-                    Icon(painterResource(R.drawable.rounded_mobile_arrow_down_24), "Update")
-                    Box(Modifier.size(10.dp).align(Alignment.TopEnd).background(Color.Red, CircleShape))
-                }
-            }
-        }
-
-        if (gitHubUser != null) {
-            // Profile menu implementation...
-        }
-
-        if (hasSettings) {
-            IconButton(onClick = onSettingsClick ?: {}) {
-                Icon(painterResource(R.drawable.rounded_settings_heart_24), "Settings")
-            }
-        }
-    }
-
-    if (isSmall) {
-        TopAppBar(
-            title = titleContent,
-            navigationIcon = { /* Back button if hasBack */ },
-            actions = actionsContent,
-            scrollBehavior = scrollBehavior
-        )
-    } else {
-        LargeFlexibleTopAppBar(
-            title = titleContent,
-            navigationIcon = { /* Back button if hasBack */ },
-            actions = actionsContent,
-            scrollBehavior = scrollBehavior,
-            expandedHeight = if (subtitle != null) 152.dp else 120.dp
-        )
-    }
-}
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    onSignOutClick: (() -> Unit)? = null,
+    hasHelpBadge: Boolean = false,
+    actions: @Composable RowScope.() -> Unit = {},
+)
 ```
 
-## Usage Examples
+## Behaviour
 
-### Standard Page Header
+- `isSmall` selects `TopAppBar`; otherwise `LargeFlexibleTopAppBar` collapsing with `scrollBehavior`.
+- `title` / `subtitle` accept a string resource id or a `String`; `isBeta` adds a beta label.
+- With `gitHubUser`, the avatar opens a `SegmentedDropdownMenu` containing sign-out (`onSignOutClick`); without a user, `hasGitHub` shows a sign-in icon (`onGitHubClick`).
+- `hasUpdateAvailable` shows an update action; `hasHelp` shows a help icon (optionally badged with `hasHelpBadge`).
+- `actions` appends custom icons.
+- All icon buttons use `HapticUtil`.
+
+## Usage
 
 ```kotlin
 ReusableTopAppBar(
     title = R.string.title_settings,
     hasBack = true,
-    onBackClick = { navController.popBackStack() }
+    onBackClick = { navController.popBackStack() },
+    scrollBehavior = scrollBehavior,
 )
 ```
 
-### Main Screen with Profile & Updates
-
 ```kotlin
 ReusableTopAppBar(
-    title = "App Name",
-    subtitle = "Welcome back!",
-    hasUpdateAvailable = true,
-    gitHubUser = currentUser,
-    onSettingsClick = { /* Navigate to settings */ }
+    title = R.string.app_name,
+    hasSettings = true,
+    onSettingsClick = onOpenSettings,
+    hasUpdateAvailable = updateAvailable,
+    onUpdateClick = onUpdate,
+    gitHubUser = gitHubUser,
+    onSignOutClick = onSignOut,
 )
 ```

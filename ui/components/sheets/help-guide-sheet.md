@@ -1,5 +1,7 @@
 # Help & Guides Bottom Sheet
 
+Source: `ui/components/HelpAndGuides.kt` (`HelpAndGuidesContent(highlightSetting)`, `ExpandableGuideSection`). Per-feature help uses `FeatureHelpBottomSheet` (see [Feature Info Sheet](feature-info-sheet.md)).
+
 A specialized bottom sheet used for long-form instructions, tutorials, and support links. It features **Expandable Sections** to keep the interface clean while offering deep information.
 
 <img width="996" height="1078" alt="CleanShot-scrcpy-Sameera Pixel 7-20260507-4  13 27@2x" src="https://github.com/user-attachments/assets/6fdab110-76d2-4d19-87a5-13ab64c1e535" />
@@ -11,12 +13,18 @@ We use a combination of `Card` and `AnimatedVisibility` to create smooth expansi
 
 ### Data Structure
 ```kotlin
+data class InstructionStep(
+    val instruction: String,
+    val imageRes: Int,
+)
+
 data class InstructionSection(
+    val key: String,                 // used for highlight / deep links
     val title: String,
     val iconRes: Int,
     val description: String? = null,
     val steps: List<InstructionStep> = emptyList(),
-    val links: List<Pair<String, String>> = emptyList()
+    val links: List<Pair<String, String>> = emptyList(), // (label, url)
 )
 ```
 

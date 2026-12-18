@@ -4,6 +4,9 @@ Implementing dynamic, context-aware shortcuts (App Long-Press Menu) to provide q
 
 <img width="340" height="518" alt="CleanShot-scrcpy-Sameera Pixel 7-20260507-4  19 49@2x" src="https://github.com/user-attachments/assets/c9db09eb-a9c3-4098-8f02-d50d42e64bb0" />
 
+> [!NOTE]
+> Essentials implements this with `ShortcutUtil.updateLauncherDynamicShortcuts` (platform `ShortcutManager`), a static `res/xml/shortcuts.xml`, and pinned shortcuts. See [Essentials Reference](#6-essentials-reference) at the bottom.
+
 ## 1. Context-Aware Dynamic Shortcuts
 
 Unlike static shortcuts defined in XML, dynamic shortcuts can be added, updated, or removed programmatically based on the app's state (e.g., whether a device is connected).
@@ -83,3 +86,18 @@ Ensure the proxy activity is excluded from recents and has no history to keep th
 - **Haptic Confirmation**: Trigger a haptic "tick" using the [Haptic Feedback Utility](../../logic/utils/haptics.md) when the shortcut activity starts.
 - **Icon Consistency**: Use the same icons for shortcuts as used in the in-app UI to build mental models.
 - **Max Shortcuts**: Android allows a maximum of 4 dynamic shortcuts at a time; prioritize the most frequent actions.
+
+## 6. Essentials Reference
+
+| Kind | Source | Behavior |
+| :--- | :--- | :--- |
+| **Static** | `res/xml/shortcuts.xml`, linked with `android.app.shortcuts` meta-data on `MainActivity` and every launcher `activity-alias` | `app_freezing` opens `AppFreezingActivity` |
+| **Dynamic** | `ShortcutUtil.updateLauncherDynamicShortcuts(context)`, called from `MainActivity.onCreate` | Wallpaper shortcut plus up to 2 of the user's pinned features (daily/live wallpaper excluded), each opening `FeatureSettingsActivity` with extra `feature` |
+| **Pinned app** | `ShortcutUtil.pinAppShortcut` | Opens `ShortcutHandlerActivity` with `package_name`; unfreezes the app if needed, then launches it |
+| **Pinned action** | `ShortcutUtil.pinActionShortcut` | Stores the action in `SettingsRepository` under a random id; the shortcut intent carries only that id (`PinnedActionActivity.EXTRA_SHORTCUT_ID`) so other apps cannot run arbitrary actions through the exported activity |
+
+Notes:
+- `ShortcutHandlerActivity` validates `package_name` against the saved freeze list before acting, shows a `LoadingIndicator` while working, and finishes itself.
+- Adaptive pinned icons are padded to 72/108 of the canvas so launchers do not crop them.
+- Intents aimed at detail activities (`FeatureSettingsActivity`, `WallpaperActivity`, ...) are intercepted by `MainActivity.startActivity` and turned into in-app routes, see [Navigation](navigation.md#intent-interception).
+- Launcher aliases (app icon variants) all re-declare the shortcuts meta-data; keep them in sync when adding aliases.

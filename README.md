@@ -26,6 +26,9 @@ A centralized knowledge base of architectural patterns and reusable UI component
       - [General Layout](ui/components/sheets/general-layout.md)
       - [Help & Guides](ui/components/sheets/help-guide-sheet.md)
       - [Feature Info](ui/components/sheets/feature-info-sheet.md)
+    - **[Menus](ui/components/menus/)**: Long-press menus and actions.
+      - [Copy Link (Deep Links)](ui/components/menus/copy-link.md)
+      - [In-App Translations](ui/components/menus/translations.md)
     - **[Pickers](ui/components/pickers/)**: Selection components.
       - [Segmented Picker Pattern](ui/components/pickers/picker.md)
     - **[Toolbars](ui/components/toolbar/)**: Variants of top and bottom bars.

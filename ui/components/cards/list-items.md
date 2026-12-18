@@ -14,6 +14,8 @@ The workhorse for settings screens. It supports a leading icon, title, optional 
 - **Disabled State**: Supports `onDisabledClick` to explain why a feature is unavailable (e.g., missing root/permissions).
 - **Secondary Action**: Can open another activity/dialog when `onClick` is provided while still having a toggle.
 
+- **Long-press Menu**: Shows [Copy link](../menus/copy-link.md) for rows tagged with `Modifier.highlight(key, ...)` / `linkKey`, plus translation entries when [translation mode](../menus/translations.md) is on.
+
 ### Usage
 ```kotlin
 IconToggleItem(
@@ -35,6 +37,7 @@ A more prominent variant often used for main feature toggles. It features **Colo
 - **Pastel Icons**: Automatically generates a soft background color and vibrant icon tint based on the title.
 - **Contextual Menu**: Long-press triggers a `SegmentedDropdownMenu` for actions like "Pin" or "Help".
 - **Dynamic Blur**: When the long-press menu is open, other cards in the list can blur/fade for focus (via `LocalMenuStateManager`).
+- **Copy Link & Translate**: The same menu hosts `CopyLinkMenuItem` and translation items.
 - **Beta Badge**: Built-in indicator for experimental features.
 
 ### Implementation: Pastel Icons

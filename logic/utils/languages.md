@@ -87,3 +87,6 @@ fun LanguagePicker(
 ## 4. Implementation Tips
 - **Pre-selection**: On the first launch (Onboarding), show the `LanguagePicker` as the very first step to ensure the user can navigate the setup process in their preferred language.
 - **Locale Sync**: In the `MainViewModel` init, check `AppCompatDelegate.getApplicationLocales()` to sync the app's internal state with the system's per-app language setting.
+
+## 5. Contributing Translations
+Users can translate strings in-app; see [In-App Translations](../../ui/components/menus/translations.md).

@@ -1,99 +1,82 @@
 # In-App Update System
 
-A robust, GitHub-based self-update mechanism that supports semantic versioning, pre-release tracking, and rich release notes with Markdown.
+A self-update mechanism supporting a primary JSON feed, GitHub Releases fallback, semantic version comparison, SHA-256 verification metadata, and an in-app download sheet.
 
-## 1. Update Repository (GitHub Integration)
+## 1. Update Repository (`UpdateRepository`)
 
-The `UpdateRepository` interacts with the GitHub Releases API to fetch the latest version info.
+`UpdateRepository` handles update checks for both the main app and the companion Wear OS app (`checkForUpdates` and `checkForWearUpdate`).
 
-### API Endpoints
-- **Stable**: `https://api.github.com/repos/{owner}/{repo}/releases/latest`
-- **Pre-release**: `https://api.github.com/repos/{owner}/{repo}/releases` (fetches a list and finds the highest semantic version).
-
-### Logic Overview
-1.  Fetch JSON from GitHub.
-2.  Parse `tag_name` and `body` (release notes).
-3.  Identify the APK asset (e.g., `app-release.apk`) to extract the `browser_download_url`.
-4.  Compare with the current app version using `SemanticVersion`.
-
-## 2. Semantic Versioning
-
-To ensure accurate update detection (e.g., `1.0.0-beta.1` < `1.0.0`), we use a custom `SemanticVersion` parser.
+### Resolution Order
+1. **Stable channel (`!isPreReleaseCheckEnabled`)**: Checks `https://sameerasw.com/essentials-update.json` first (via `AutoUpdateManagerHelper` for the app, or the `"wear"` JSON object for Wear OS).
+2. **Pre-release / Fallback**: Queries the GitHub Releases API:
+   - **Stable**: `https://api.github.com/repos/{owner}/{repo}/releases/latest`
+   - **Pre-release**: `https://api.github.com/repos/{owner}/{repo}/releases` (filters out drafts and picks the highest `AppVersion`).
+3. **Asset & Metadata Extraction**:
+   - Selects `app-release.apk` (or the first `.apk` asset) for `downloadUrl`.
+   - Extracts `sha256` from the asset `digest` (`sha256:...`, 64 chars) or website JSON.
+   - Compares versions using `AppVersion.isNewer(currentVersion, latestVersion)`.
 
 ```kotlin
-private data class SemanticVersion(
-    val major: Int,
-    val minor: Int,
-    val patch: Int,
-    val preRelease: String? = null
-) : Comparable<SemanticVersion> {
-    override fun compareTo(other: SemanticVersion): Int {
-        if (major != other.major) return major - other.major
-        if (minor != other.minor) return minor - other.minor
-        if (patch != other.patch) return patch - other.patch
-        
-        // Pre-release logic: 1.0.0-beta < 1.0.0
-        if (preRelease == null && other.preRelease != null) return 1
-        if (preRelease != null && other.preRelease == null) return -1
-        return preRelease?.compareTo(other.preRelease ?: "") ?: 0
+@Keep
+data class UpdateInfo(
+    @SerializedName("versionName") val versionName: String,
+    @SerializedName("releaseNotes") val releaseNotes: String,
+    @SerializedName("downloadUrl") val downloadUrl: String,
+    @SerializedName("releaseUrl") val releaseUrl: String = "",
+    @SerializedName("isUpdateAvailable") val isUpdateAvailable: Boolean = false,
+    @SerializedName("sha256") val sha256: String? = null,
+)
+```
+
+## 2. Version Comparison (`AppVersion`)
+
+`AppVersion` parses version strings (stripping any leading `v` and splitting pre-release tags after `-`) and implements `Comparable<AppVersion>` so pre-release builds sort below stable releases (e.g., `1.0.0-beta.1` < `1.0.0`):
+
+```kotlin
+data class AppVersion(
+    val numbers: List<Int>,
+    val preRelease: List<String>,
+) : Comparable<AppVersion> {
+    companion object {
+        val alwaysOfferDownload: Boolean
+            get() = BuildConfig.DEBUG || parse(BuildConfig.VERSION_NAME).preRelease.isNotEmpty()
+
+        fun parse(value: String): AppVersion {
+            val parts = value.trim().removePrefix("v").split("-", limit = 2)
+            return AppVersion(
+                numbers = parts[0].split(".").map { it.toIntOrNull() ?: 0 },
+                preRelease = parts.getOrNull(1)?.split(".").orEmpty(),
+            )
+        }
+
+        fun isNewer(current: String, latest: String): Boolean = parse(latest) > parse(current)
     }
 }
 ```
 
-## 3. Update Bottom Sheet
+## 3. Update Bottom Sheet (`UpdateBottomSheet`)
 
-When an update is found, it is presented in a premium `ModalBottomSheet`.
-
-### Key Features
-- **Markdown Notes**: Uses a `SimpleMarkdown` component to render the GitHub release body.
-- **Beta Warning**: Displays a prominent warning if the detected update is a pre-release (beta/alpha/rc).
-- **Direct Action**: Primary "Download APK" button and an optional "View on GitHub" outlined button.
+`UpdateBottomSheet` wraps `EssentialsBottomSheet` to display update status, release notes, and download progress:
 
 ```kotlin
 @Composable
-fun UpdateBottomSheet(updateInfo: UpdateInfo) {
-    ModalBottomSheet(...) {
-        Column(...) {
-            // Version Header
-            Text(text = "Update Available", style = MaterialTheme.typography.headlineSmall)
-            
-            // Release Notes Card
-            RoundedCardContainer {
-                SimpleMarkdown(content = updateInfo.releaseNotes)
-            }
-            
-            // Actions
-            Button(onClick = { openUrl(updateInfo.downloadUrl) }) {
-                Text("Download APK")
-            }
-        }
-    }
-}
+fun UpdateBottomSheet(
+    updateInfo: UpdateInfo?,
+    isChecking: Boolean,
+    onDismissRequest: () -> Unit,
+    footer: (@Composable () -> Unit)? = null,
+)
 ```
+
+### Key Features
+- **Remote Markdown Notes**: If `updateInfo.releaseNotes` is an HTTP(S) URL (including GitHub release tag URLs), it fetches the Markdown body asynchronously on `Dispatchers.IO` and renders it with `SimpleMarkdown` inside a `RoundedCardContainer`.
+- **Pre-release Warning**: Displays a warning card when `versionName` contains `beta`, `alpha`, `rc`, or `pre`.
+- **In-App APK Download**: Uses `ApkDownload.start(context, updateInfo.downloadUrl, ...)` and `ApkDownload.cancel()` with `LinearWavyProgressIndicator`, plus an `OutlinedButton` to open `releaseUrl` on GitHub.
 
 ## 4. Background Checks & Debouncing
 
-To avoid hitting GitHub API rate limits and redundant checks, the `MainViewModel` implements basic debouncing.
+`MainViewModel.checkForUpdates(context: Context, manual: Boolean = false)` avoids redundant network calls:
 
-```kotlin
-fun checkForUpdates(manual: Boolean = false) {
-    if (!manual) {
-        val currentTime = System.currentTimeMillis()
-        // Limit background checks to once every 15 minutes
-        if (currentTime - lastUpdateCheckTime < 900000) return
-    }
-    
-    viewModelScope.launch {
-        val result = repository.checkForUpdates(...)
-        if (result?.isUpdateAvailable == true) {
-            updateInfo.value = result
-            // Show notification or sheet
-        }
-    }
-}
-```
-
-## 5. Summary of Benefits
-- **No Play Store Dependency**: Perfect for apps distributed via GitHub or external sites.
-- **Rich Content**: Users see exactly what changed via Markdown release notes.
-- **Flexible**: Supports both stable and pre-release channels via a simple toggle in the app settings.
+- Skips if `isCheckingUpdate.value` is true, or if `!manual` and an update is already known (`isUpdateAvailable.value`).
+- For automatic checks (`!manual`), requires `isAutoUpdateEnabled.value` and enforces a 15-minute (`900000` ms) cooldown against `lastUpdateCheckTime` (persisted via `SettingsRepository.KEY_LAST_UPDATE_CHECK_TIME`).
+- When an update with a non-empty `downloadUrl` is found and `isUpdateNotificationEnabled.value` is enabled, posts a notification via `UpdateNotificationHelper.showUpdateNotification(...)`.

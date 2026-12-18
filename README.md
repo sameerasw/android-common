@@ -26,6 +26,8 @@ A centralized knowledge base of architectural patterns and reusable UI component
       - [Category Expandable Section](ui/components/containers/category-expandable-section.md)
     - **[Cards & Items](ui/components/cards/)**: List items and feature cards.
       - [List Item Variants](ui/components/cards/list-items.md)
+      - [Other List Items](ui/components/cards/other-items.md)
+      - [Stacked Action Card](ui/components/cards/stacked-action-card.md)
       - [Expandable Section Toggle Button](ui/components/cards/list-expand-toggle-button.md)
     - **[About & Community](ui/components/about.md)**: App info and developer credits.
     - **[Bottom Sheets](ui/components/sheets/)**: Modal overlays and guides.
@@ -33,16 +35,21 @@ A centralized knowledge base of architectural patterns and reusable UI component
       - [Help & Guides](ui/components/sheets/help-guide-sheet.md)
       - [Feature Info](ui/components/sheets/feature-info-sheet.md)
     - **[Menus](ui/components/menus/)**: Long-press menus and actions.
+      - [Segmented Dropdown Menu](ui/components/menus/segmented-dropdown-menu.md)
       - [Copy Link (Deep Links)](ui/components/menus/copy-link.md)
       - [In-App Translations](ui/components/menus/translations.md)
+    - **[Modifiers](ui/components/modifiers/)**: Reusable UI modifiers.
+      - [Highlight & What's New](ui/components/modifiers/highlight-and-whats-new.md)
     - **[Pickers](ui/components/pickers/)**: Selection components.
       - [Segmented Picker Pattern](ui/components/pickers/picker.md)
+      - [Multi-Segmented Picker](ui/components/pickers/multi-segmented-picker.md)
+    - **[Sliders](ui/components/sliders/)**: Value adjustment controls.
+      - [Config Slider Item](ui/components/sliders/config-slider-item.md)
     - **[Toolbars](ui/components/toolbar/)**: Variants of top and bottom bars.
       - [Floating Toolbar](ui/components/toolbar/floating-toolbar.md)
       - [Top App Bar](ui/components/toolbar/top-app-bar.md)
     - **[Text](ui/components/text/)**: Text and rich content renderers.
       - [Simple Markdown](ui/components/text/simple-markdown.md)
-  - **[theme/](ui/theme/)**: Design system and theming guides.
 - **[logic/](logic/)**: Business logic and utility patterns.
   - **[search/](logic/search/)**: Implementation of global search.
     - [Deep Search Pattern](logic/search/deep-search.md)
@@ -73,7 +80,6 @@ A centralized knowledge base of architectural patterns and reusable UI component
 - **[accessibility/](accessibility/)**: System-level interaction patterns.
   - [Accessibility Overlays](accessibility/accessibility-overlays.md)
   - [Accessibility Services](accessibility/accessibility-services.md)
-- **[data/](data/)**: Data persistence and migration patterns.
 
 ## Getting Started
 

@@ -44,3 +44,4 @@ TourAnchor(
 - **Persistent RichTooltip**: uses `rememberTooltipState(isPersistent = true)` with `enableUserInput = false` so only tapping the tooltip or dismissing triggers `AppTour.markSeen(active)` and `HapticUtil.performUIHaptic(view)`.
 - **Visuals**: styled with `MaterialTheme.colorScheme.primary` container, `RoundedCornerShape(16.dp)`, a custom `RoundedCaretShape`, and a `20.dp` `dropShadow` glow (`alpha = 0.55f`).
 - **Positioning**: `rememberTourPositionProvider()` pads the popup by `24.dp` (`TourGlowPadding`) so the glow is not clipped while keeping M3's caret aligned to the anchor center, flipping below the anchor if there is not enough space above.
+- **Toolbar integration**: `ToolbarItem.tourSteps` on the [floating toolbar](../components/toolbar/floating-toolbar.md) wires steps to tabs.

@@ -1,11 +1,10 @@
 # Haptic Feedback Utility
 
-A centralized and robust haptic feedback system that ensures consistent tactile responses throughout the application. It supports both in-app UI interactions and background service feedback.
+A centralized haptic feedback system supporting app-wide modes (`DISABLED`, `ENABLED`, `STRONGER`), Compose `HapticFeedback` gating, view-based UI haptics, and context/vibrator-based service haptics.
 
 ## 1. Core Logic
 
-### HapticFeedbackType Enum
-Defines different "feelings" for haptic responses.
+### `HapticFeedbackType` & `AppHapticMode`
 
 ```kotlin
 enum class HapticFeedbackType {
@@ -13,127 +12,102 @@ enum class HapticFeedbackType {
     SUBTLE,
     DOUBLE,
     CLICK,
-    TICK
+    TICK,
 }
+
+enum class AppHapticMode { DISABLED, ENABLED, STRONGER }
 ```
 
-### HapticUtil Object
-The main entry point for UI-driven haptics. It includes app-wide toggling and device-specific optimizations (including API 30+ primitives).
+### `HapticUtil` Object
+`HapticUtil` is the main entry point for UI and custom haptics. It tracks `hapticMode` and `isAppHapticsEnabled`, supports Compose `HapticFeedback` gating via `gate(context, delegate)`, and boosts primitive strengths when `AppHapticMode.STRONGER` is active.
 
 ```kotlin
 object HapticUtil {
+    val hapticMode = mutableStateOf(AppHapticMode.ENABLED)
     val isAppHapticsEnabled = mutableStateOf(true)
 
-    // Standard UI Tap (Keyboard feel)
     fun performUIHaptic(view: View) {
         if (!isAppHapticsEnabled.value) return
+        if (playStronger(view, 0.5f)) return
         view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
     }
 
-    // Light Tick (Clock/Selection feel)
     fun performLightHaptic(view: View) {
         if (!isAppHapticsEnabled.value) return
-        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-    }
-
-    // Heavy/Virtual Key (Button press feel)
-    fun performHeavyHaptic(view: View) {
-        if (!isAppHapticsEnabled.value) return
-        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-    }
-
-    // Micro Haptic (Extremely subtle tick)
-    fun performMicroHaptic(view: View) {
-        performCustomHaptic(view, 0.02f)
-    }
-
-    /**
-     * Advanced custom haptic using Primitives (API 30+)
-     * Falls back to amplitude control (API 26+) or standard ticks.
-     */
-    fun performCustomHaptic(view: View, strength: Float) {
-        if (!isAppHapticsEnabled.value) return
-        val vibrator = getVibrator(view.context)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            if (vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK)) {
-                val effect = VibrationEffect.startComposition()
-                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, strength)
-                    .compose()
-                vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH))
-                return
-            }
-        }
-        
-        // Fallback for older APIs
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && vibrator.hasAmplitudeControl()) {
-            val amplitude = (strength * strength * 255).toInt().coerceIn(1, 255)
-            vibrator.vibrate(VibrationEffect.createOneShot(12, amplitude))
+        if (playStronger(view, 0.3f)) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            view.performHapticFeedback(HapticFeedbackConstants.SEGMENT_TICK)
         } else {
-            view.performHapticFeedback(if (strength < 0.5f) HapticFeedbackConstants.CLOCK_TICK else HapticFeedbackConstants.KEYBOARD_TAP)
+            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         }
     }
+
+    fun performMicroHaptic(view: View) {
+        performCustomHaptic(view, 0.05f)
+    }
+
+    fun performMediumHaptic(view: View) { /* CONTEXT_CLICK / 0.6f */ }
+    fun performHeavyHaptic(view: View) { /* VIRTUAL_KEY / 0.85f */ }
+    fun performSliderHaptic(view: View) { /* SEGMENT_FREQUENT_TICK (API 34+) or CLOCK_TICK / 0.25f */ }
+    fun performVirtualKeyHaptic(view: View) { /* VIRTUAL_KEY / 0.85f */ }
+    fun performConfirmHaptic(view: View) { /* CONFIRM (API 30+) or CONTEXT_CLICK / 0.7f */ }
+    fun performRejectHaptic(view: View) { /* REJECT (API 30+) or KEYBOARD_TAP / 0.85f */ }
+    fun performGestureThresholdHaptic(view: View) { /* GESTURE_THRESHOLD_ACTIVATE (API 34+) / 0.6f */ }
 }
 ```
+
+### `performCustomHaptic`
+Available as both `performCustomHaptic(context: Context, strength: Float)` and `performCustomHaptic(view: View, strength: Float)`:
+- **API 30+ (`R`)**: Selects `PRIMITIVE_LOW_TICK` (`< 0.35f`), `PRIMITIVE_TICK` (`< 0.75f`), or `PRIMITIVE_CLICK`, applies `boost(strength)` and `composeBoosted(vibrator)`, and vibrates with touch attributes.
+- **API 29 (`Q`)**: Falls back to `EFFECT_HEAVY_CLICK` (in `STRONGER` mode), `EFFECT_TICK`, or `EFFECT_CLICK`.
+- **API 26+ (`O`)**: Falls back to `VibrationEffect.createOneShot(12, amplitude)`.
 
 ## 2. Background Service Haptics
 
-For non-UI contexts (like Accessibility Services or Tiles), use the Context-based vibrator helper.
+For non-UI contexts (Accessibility Services, QS Tiles, receivers), use `HapticUtil.performHapticForService(context, type = HapticFeedbackType.SUBTLE)`, which obtains the `Vibrator` (via `VibratorManager` on API 31+) and delegates to `performHapticFeedback(vibrator, feedbackType)` in `HapticFeedbackUtils.kt`:
 
 ```kotlin
-fun performHapticFeedback(vibrator: Vibrator, feedbackType: HapticFeedbackType) {
+@RequiresPermission(Manifest.permission.VIBRATE)
+fun performHapticFeedback(
+    vibrator: Vibrator,
+    feedbackType: HapticFeedbackType,
+) {
+    if (!HapticUtil.isAppHapticsEnabled.value) return
     if (!vibrator.hasVibrator()) return
 
     when (feedbackType) {
-        HapticFeedbackType.SUBTLE -> vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
-        HapticFeedbackType.DOUBLE -> {
-            val pattern = longArrayOf(0, 40, 60, 40)
-            val amplitudes = intArrayOf(0, 180, 0, 220)
-            vibrator.vibrate(VibrationEffect.createWaveform(pattern, amplitudes, -1))
-        }
-        HapticFeedbackType.CLICK -> {
-            val pattern = longArrayOf(0, 50, 60, 30)
-            val amplitudes = intArrayOf(0, 200, 0, 150)
-            vibrator.vibrate(VibrationEffect.createWaveform(pattern, amplitudes, -1))
-        }
-        // ...
+        HapticFeedbackType.NONE -> Unit
+        HapticFeedbackType.SUBTLE -> { /* PRIMITIVE_LOW_TICK -> EFFECT_TICK -> oneShot(10, 80) */ }
+        HapticFeedbackType.TICK -> { /* PRIMITIVE_TICK -> EFFECT_TICK -> oneShot(12, 160) */ }
+        HapticFeedbackType.CLICK -> { /* PRIMITIVE_CLICK -> EFFECT_CLICK -> oneShot(20, 220) */ }
+        HapticFeedbackType.DOUBLE -> { /* 2x PRIMITIVE_CLICK -> EFFECT_DOUBLE_CLICK -> waveform */ }
     }
 }
 ```
 
-## 3. Use Cases
+Vibrations use `VibrationAttributes.USAGE_TOUCH` on API 33+ and `AudioAttributes.USAGE_ASSISTANCE_SONIFICATION` on older versions.
 
-### Standard Button
-Always add haptics to button clicks for a premium feel.
-```kotlin
-Button(onClick = { 
-    HapticUtil.performUIHaptic(view)
-    onAction() 
-}) { /* ... */ }
-```
+## 3. Common UI Usage
 
-### Slider / Progress
-Use `performSliderHaptic` or `performMicroHaptic` during value changes.
-```kotlin
-Slider(
-    value = val,
-    onValueChange = { 
-        if (it != val) HapticUtil.performSliderHaptic(view)
-        val = it
-    }
-)
-```
-
-### Long Press / Success
-Use `performHeavyHaptic` for significant actions like long-press or completion.
+- **Standard buttons / cards**: `HapticUtil.performUIHaptic(view)` or `HapticUtil.performVirtualKeyHaptic(view)`.
+- **Sliders**: `HapticUtil.performSliderHaptic(view)` or `HapticUtil.performMicroHaptic(view)` when discrete values change.
+- **Confirm / Reject / Heavy actions**: `performConfirmHaptic(view)`, `performRejectHaptic(view)`, or `performHeavyHaptic(view)`.
 
 ## 4. Settings Integration
-The utility includes helper methods to persist the user's haptic preference.
+
+`HapticUtil.initialize(context)` should be called on app startup to load and apply the persisted `AppHapticMode` from `"essentials_prefs"`:
 
 ```kotlin
-fun saveAppHapticsEnabled(context: Context, enabled: Boolean) {
-    val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-    prefs.edit().putBoolean("app_haptics_enabled", enabled).apply()
-    isAppHapticsEnabled.value = enabled
+fun loadHapticMode(context: Context): AppHapticMode {
+    val prefs = context.getSharedPreferences("essentials_prefs", Context.MODE_PRIVATE)
+    val stored = prefs.getString("app_haptics_mode", null)
+    if (stored != null) return runCatching { AppHapticMode.valueOf(stored) }.getOrDefault(AppHapticMode.ENABLED)
+    return if (prefs.getBoolean("app_haptics_enabled", true)) AppHapticMode.ENABLED else AppHapticMode.DISABLED
+}
+
+fun saveHapticMode(context: Context, mode: AppHapticMode) {
+    val prefs = context.getSharedPreferences("essentials_prefs", Context.MODE_PRIVATE)
+    prefs.edit().putString("app_haptics_mode", mode.name).apply()
+    applyMode(mode)
 }
 ```
